@@ -286,7 +286,7 @@ async function stopPage(id) {
     const first = !state.get().played[id];
     state.setStars(id, stars);
     track('stop', { stop: id, stars, first: first ? 'yes' : 'no' });
-    if (s.kind === 'final') { track('finished'); confetti(); }
+    if (s.kind === 'final') { track('finished'); confetti(); try { localStorage.setItem('learn:done:halal-finance-quest', '1'); } catch (e) { /* ignore */ } }
     if (stars === 3 && !reduce()) confetti(40);
     const i = indexOf(id);
     if (next && i < STOPS.length - 1) location.hash = '#/s/' + STOPS[i + 1].id;
