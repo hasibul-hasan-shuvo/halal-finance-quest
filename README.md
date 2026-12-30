@@ -1,10 +1,13 @@
 # Halal Finance Quest
 
 A free, game-like guide to halal personal finance for students and early job holders, in English and Bangla.
-Walk a road of 23 stops across five zones, play a small money game at each, learn the proper name for what you just did,
+Pick your road first: students start on Campus, people with a job start with their paycheck.
+Then walk the road stop by stop, play a small money game at each, learn the proper name for what you just did,
 and answer random challenges to earn stars.
 
 **Play:** https://hasibulshuvo.com/halal-finance-quest/ · part of [Hasibul Hasan's free guides](https://hasibulshuvo.com/learn/)
+
+**Student road**
 
 | Zone | Stops |
 | --- | --- |
@@ -15,7 +18,16 @@ and answer random challenges to earn stars.
 | Builder city: build a business | Hunt a problem · Test the idea cheaply · Run it the halal way |
 | Freedom gate | Your freedom number and badge |
 
-Each zone ends with five challenges drawn at random from that zone, with new names and numbers on every try.
+**Job holder road**
+
+| Zone | Stops |
+| --- | --- |
+| Your paycheck: make your salary work | Your first salary · Where does my money go? · Build your budget · Emergency fund · Need or want? |
+| Halal market and Investor hill | The same stops as on the student road |
+| Career and side business | Skills are your first asset · Is this income halal? · Your personal brand · Hunt a problem · Test the idea cheaply · Run it the halal way |
+| Freedom gate | Your freedom number and badge |
+
+Stars are kept per stop, so switching roads keeps them. Each zone ends with five challenges drawn at random from that zone, with new names and numbers on every try.
 
 ## Principles
 

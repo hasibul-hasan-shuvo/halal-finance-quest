@@ -5,7 +5,7 @@ Open `index.html` through any static server (for example `npx serve .`) to try i
 
 ## Files
 
-- `assets/js/data/zones.js` — the road: zones and stops in order, with each stop's title and one-line game.
+- `assets/js/data/zones.js` — the zones, each stop's title and one-line game, and the two roads (`ROADS.student`, `ROADS.worker`) that put stops in order.
 - `assets/js/data/sources.js` — every hadith and Quran verse shown, copied word for word from a published translation, with its link.
 - `assets/js/stops/<id>.js` — one file per stop. The map loads it only when the stop is opened.
 - `assets/js/core/` — the engine: `lib.js` (language, numbers, random helpers), `ui.js` (small UI kit), `checks.js` (challenge cards).
@@ -28,6 +28,9 @@ export default {
   checks: [ (R) => ({ ... }), ... ]  // at least 4 challenge templates, see below
 };
 ```
+
+`story` can also be a function of the road, `(profile) => ({ en, bn })`, and `api.profile` is `'student'` or `'worker'`,
+so a stop can use an allowance for students and a salary for job holders.
 
 All text is `{ en, bn }`. The page re-renders the stop when the language changes, so read the language
 only through `t()` and the kit.

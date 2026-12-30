@@ -1,6 +1,6 @@
 import { h, area, pills, range, bar, stats, say, bubble, confetti } from '../core/ui.js';
 import { L, R, t, money, num, pct } from '../core/lib.js';
-import { ZONES, STOPS, LEVELS } from '../data/zones.js';
+import { STOPS, LEVELS, zonesOnRoad } from '../data/zones.js';
 
 const CREEP = 0.05; // "always upgrading": costs grow 5% a year faster than prices
 const MAX_Y = 60;
@@ -25,7 +25,7 @@ function progress() {
   const stars = S.stars && typeof S.stars === 'object' ? S.stars : {};
   const cleared = S.cleared && typeof S.cleared === 'object' ? S.cleared : {};
   const total = Object.values(stars).reduce((a, b) => a + (Number(b) || 0), 0);
-  const zones = ZONES.filter((z) => z.id !== 'gate').map((z) => {
+  const zones = zonesOnRoad().filter((z) => z.id !== 'gate').map((z) => {
     const own = STOPS.filter((s) => s.zone === z.id && s.kind !== 'boss');
     return { z, done: !!cleared[z.id] || (own.length > 0 && own.every((s) => (stars[s.id] || 0) > 0)) };
   });
@@ -47,8 +47,8 @@ function drawBadge(cv, info) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.strokeStyle = '#334155'; ctx.lineWidth = 56; ctx.beginPath(); ctx.moveTo(...pts[0]); pts.slice(1).forEach((p) => ctx.lineTo(...p)); ctx.stroke();
   ctx.strokeStyle = '#F9C784'; ctx.lineWidth = 6; ctx.setLineDash([22, 22]); ctx.beginPath(); ctx.moveTo(...pts[0]); pts.slice(1).forEach((p) => ctx.lineTo(...p)); ctx.stroke(); ctx.setLineDash([]);
-  ZONES.forEach((z, i) => {
-    const [x, y] = pts[i]; const done = z.id === 'gate' ? true : (info.zones.find((q) => q.z.id === z.id) || {}).done;
+  zonesOnRoad().forEach((z, i) => {
+    const [x, y] = pts[i] || pts[pts.length - 1]; const done = z.id === 'gate' ? true : (info.zones.find((q) => q.z.id === z.id) || {}).done;
     ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2);
     ctx.fillStyle = done ? COLORS[z.color] || '#FCD34D' : '#0F172A'; ctx.fill();
     ctx.lineWidth = 6; ctx.strokeStyle = COLORS[z.color] || '#FCD34D'; ctx.stroke();
@@ -61,7 +61,7 @@ function drawBadge(cv, info) {
   ctx.fillStyle = '#FCD34D'; ctx.font = font(800, 150); ctx.fillText('★ ' + t(num(info.total)), W / 2, 470);
   ctx.fillStyle = '#CBD5E1'; ctx.font = font(500, 36); ctx.fillText(t({ en: 'stars earned', bn: 'তারা অর্জন' }), W / 2, 525);
   ctx.fillStyle = '#6EE7B7'; ctx.font = font(700, 44);
-  ctx.fillText(t(L({ en: 'Level: {l} · Zones cleared: {z} of 5', bn: 'লেভেল: {l} · জোন পার: ৫-এর {z}' }, { l: info.level.name, z: info.zones.filter((q) => q.done).length })), W / 2, 610);
+  ctx.fillText(t(L({ en: 'Level: {l} · Zones cleared: {z} of {a}', bn: 'লেভেল: {l} · জোন পার: {a}-এর {z}' }, { l: info.level.name, z: info.zones.filter((q) => q.done).length, a: info.zones.length })), W / 2, 610);
   ctx.fillStyle = '#E2E8F0'; ctx.font = font(500, 34); ctx.fillText(t(info.planLine), W / 2, 680);
   ctx.fillStyle = '#94A3B8'; ctx.font = font(500, 28); ctx.fillText(t({ en: 'Learn halal personal finance by playing', bn: 'খেলতে খেলতে শিখুন হালাল ব্যক্তিগত অর্থব্যবস্থাপনা' }), W / 2, H - 50);
   return true;
@@ -136,7 +136,7 @@ export default {
       if (drawn) { try { url = cv.toDataURL('image/png'); } catch (e) { url = null; } }
       const summary = stats([
         { label: { en: 'Stars', bn: 'তারা' }, value: num(info.total), tone: 'amber' },
-        { label: { en: 'Zones cleared', bn: 'জোন পার' }, value: L({ en: '{z} of 5', bn: '৫-এর {z}' }, { z: info.zones.filter((q) => q.done).length }), tone: 'mint' },
+        { label: { en: 'Zones cleared', bn: 'জোন পার' }, value: L({ en: '{z} of {a}', bn: '{a}-এর {z}' }, { z: info.zones.filter((q) => q.done).length, a: info.zones.length }), tone: 'mint' },
         { label: { en: 'Level', bn: 'লেভেল' }, value: info.level.name, tone: 'violet' }
       ]);
       badge.draw = () => { badge.replaceChildren(h('div', { class: 'stack' }, summary,

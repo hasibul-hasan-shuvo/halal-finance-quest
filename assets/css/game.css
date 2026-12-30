@@ -254,3 +254,14 @@ html[lang="bn"] .tag { font-family: 'Hind Siliguri', sans-serif; font-size: 13px
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* road chooser */
+.chooser { margin: 6px 0 40px; padding: 22px; gap: 14px; animation: rise .4s ease; }
+.chooser h2 { margin: 0; font-family: var(--display); font-size: clamp(22px, 3vw, 30px); }
+.road-pick { display: flex; gap: 14px; align-items: flex-start; padding: 18px; color: var(--ink); font-size: 15px; min-height: 120px; }
+.road-pick b { font-size: 18px; font-family: var(--display); }
+.road-pick:hover { border-color: var(--mint); transform: translateY(-2px); }
+.road-ic { flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--mint); display: grid; place-items: center; }
+.road-line { margin: 0 0 12px; }
+.linkish { background: none; border: 0; padding: 8px 4px; min-height: 36px; color: var(--sky); font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) { .chooser { padding: 16px; } }

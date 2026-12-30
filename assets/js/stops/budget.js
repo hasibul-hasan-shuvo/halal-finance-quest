@@ -29,15 +29,39 @@ const GIVES = [
   { text: { en: 'A neighbour\'s child needs school books', bn: 'প্রতিবেশীর বাচ্চার স্কুলের বই লাগবে' }, a: [250, 400] },
   { text: { en: 'The local mosque is raising money for repairs', bn: 'এলাকার মসজিদ মেরামতের জন্য টাকা তোলা হচ্ছে' }, a: [200, 400] }
 ];
+// The same month on a salary, for the job holder road.
+const W_NEEDS = [
+  { text: { en: 'A fever: doctor, tests and medicine', bn: 'জ্বর হলো: ডাক্তার, পরীক্ষা আর ওষুধ' }, a: [1500, 3000] },
+  { text: { en: 'The electricity and gas bills came in higher', bn: 'বিদ্যুৎ আর গ্যাসের বিল বেশি এল' }, a: [800, 1500] },
+  { text: { en: 'Your father needs his monthly medicine early', bn: 'বাবার মাসের ওষুধ আগেভাগেই লাগবে' }, a: [1500, 2500] },
+  { text: { en: 'A week of hartal: CNG instead of the bus', bn: 'এক সপ্তাহ হরতাল: বাসের বদলে সিএনজি' }, a: [800, 1500] },
+  { text: { en: 'Your work laptop charger died', bn: 'কাজের ল্যাপটপের চার্জার নষ্ট হয়ে গেল' }, a: [1500, 2500] },
+  { text: { en: 'The flat\'s water pump needs a repair, your share', bn: 'ফ্ল্যাটের পানির পাম্প সারানো, আপনার ভাগ' }, a: [700, 1200] }
+];
+const W_WANTS = [
+  { text: { en: 'Team dinner at a new restaurant', bn: 'নতুন রেস্টুরেন্টে টিমের ডিনার' }, a: [1200, 2000] },
+  { text: { en: 'A smartwatch on a flash sale', bn: 'ফ্ল্যাশ সেলে স্মার্টওয়াচ' }, a: [3000, 5000] },
+  { text: { en: 'A weekend trip with friends', bn: 'বন্ধুদের সাথে ছুটির দিনের ভ্রমণ' }, a: [2500, 4000] },
+  { text: { en: 'New shoes, though the old pair still works', bn: 'নতুন জুতা, যদিও পুরোনোটা এখনো চলে' }, a: [1800, 3000] },
+  { text: { en: 'A cinema night with your cousins', bn: 'কাজিনদের সাথে সিনেমার রাত' }, a: [900, 1500] }
+];
+const W_GIVES = [
+  { text: { en: 'A colleague\'s family has a medical emergency, and the team is collecting', bn: 'এক সহকর্মীর পরিবারে চিকিৎসার জরুরি অবস্থা, টিম থেকে টাকা তোলা হচ্ছে' }, a: [1000, 2000] },
+  { text: { en: 'A neighbour\'s child needs school books', bn: 'প্রতিবেশীর বাচ্চার স্কুলের বই লাগবে' }, a: [700, 1200] },
+  { text: { en: 'The local mosque is raising money for repairs', bn: 'এলাকার মসজিদ মেরামতের জন্য টাকা তোলা হচ্ছে' }, a: [800, 1500] }
+];
+let WORK = false;
 const round50 = (x) => Math.round(x / 50) * 50;
 
 function newEvents() {
   const ev = [
-    ...R.shuffle(NEEDS).slice(0, 3).map((e) => ({ kind: 'need', ...e, amt: R.int(e.a[0], e.a[1], 50) })),
-    ...R.shuffle(WANTS).slice(0, 2).map((e) => ({ kind: 'want', ...e, amt: R.int(e.a[0], e.a[1], 50) })),
-    ...R.shuffle(GIVES).slice(0, 1).map((e) => ({ kind: 'give', ...e, amt: R.int(e.a[0], e.a[1], 50) }))
+    ...R.shuffle(WORK ? W_NEEDS : NEEDS).slice(0, 3).map((e) => ({ kind: 'need', ...e, amt: R.int(e.a[0], e.a[1], 50) })),
+    ...R.shuffle(WORK ? W_WANTS : WANTS).slice(0, 2).map((e) => ({ kind: 'want', ...e, amt: R.int(e.a[0], e.a[1], 50) })),
+    ...R.shuffle(WORK ? W_GIVES : GIVES).slice(0, 1).map((e) => ({ kind: 'give', ...e, amt: R.int(e.a[0], e.a[1], 50) }))
   ];
-  if (R.chance(0.6)) ev.push({ kind: 'bonus', text: { en: 'Your tuition student\'s family gives you a gift for the good exam results', bn: 'পরীক্ষার ভালো ফলে টিউশনের ছাত্রের পরিবার কিছু টাকা উপহার দিল' }, amt: R.int(500, 1000, 100) });
+  if (R.chance(0.6)) ev.push(WORK
+    ? { kind: 'bonus', text: { en: 'Your office pays a small bonus for a project finished early', bn: 'আগেভাগে প্রজেক্ট শেষ করায় অফিস ছোট একটা বোনাস দিল' }, amt: R.int(2000, 4000, 500) }
+    : { kind: 'bonus', text: { en: 'Your tuition student\'s family gives you a gift for the good exam results', bn: 'পরীক্ষার ভালো ফলে টিউশনের ছাত্রের পরিবার কিছু টাকা উপহার দিল' }, amt: R.int(500, 1000, 100) });
   return R.shuffle(ev);
 }
 
@@ -45,14 +69,18 @@ export default {
   id: 'budget',
   sources: ['quran_17_29', 'quran_25_67'],
   scholar: false,
-  story: {
+  story: (profile) => profile === 'worker' ? {
+    en: 'Your salary just landed in your account. Last month it was gone by the 20th. This time you will give every taka a job before the month starts.',
+    bn: 'বেতন এইমাত্র অ্যাকাউন্টে এল। গত মাসে ২০ তারিখেই শেষ হয়ে গিয়েছিল। এবার মাস শুরুর আগেই প্রতিটা টাকার একটা কাজ ঠিক করে দেবেন।'
+  } : {
     en: 'Your monthly allowance just landed in your mobile wallet. Last month it was gone by the 20th. This time you will give every taka a job before the month starts.',
     bn: 'মাসের হাতখরচ এইমাত্র মোবাইল ওয়ালেটে এল। গত মাসে ২০ তারিখেই শেষ হয়ে গিয়েছিল। এবার মাস শুরুর আগেই প্রতিটা টাকার একটা কাজ ঠিক করে দেবেন।'
   },
   play(root, api) {
     let A, fixed, plan, pots, events, step, log, borrowed, givenTotal, gave = false, playing = false, end = null;
+    WORK = api && api.profile === 'worker';
     const reset = () => {
-      A = R.int(8000, 12000, 500);
+      A = WORK ? R.int(25, 45) * 1000 : R.int(8000, 12000, 500);
       fixed = round50(A * R.int(42, 48) / 100);
       plan = { needs: 40, saving: 10, giving: 0 };
       playing = false; end = null;
@@ -63,8 +91,8 @@ export default {
 
     const intro = area(() => h('div', { class: 'stack' },
       stats([
-        { label: { en: 'Allowance this month', bn: 'এ মাসের হাতখরচ' }, value: money(A), tone: 'sky' },
-        { label: { en: 'Fixed costs: mess, rent share, transport', bn: 'নির্দিষ্ট খরচ: মেস, ভাড়ার ভাগ, যাতায়াত' }, value: money(fixed), tone: 'violet' }
+        { label: WORK ? { en: 'Salary this month', bn: 'এ মাসের বেতন' } : { en: 'Allowance this month', bn: 'এ মাসের হাতখরচ' }, value: money(A), tone: 'sky' },
+        { label: WORK ? { en: 'Fixed costs: rent, bazar, bills, transport', bn: 'নির্দিষ্ট খরচ: ভাড়া, বাজার, বিল, যাতায়াত' } : { en: 'Fixed costs: mess, rent share, transport', bn: 'নির্দিষ্ট খরচ: মেস, ভাড়ার ভাগ, যাতায়াত' }, value: money(fixed), tone: 'violet' }
       ])));
 
     const controls = area(() => {
@@ -100,7 +128,7 @@ export default {
       pots.wants = A - pots.needs - pots.saving - pots.giving;
       pots.start = { ...pots };
       borrowed = 0; givenTotal = 0; step = 0; log = [];
-      events = [{ kind: 'fixed', text: { en: 'Mess, rent share and transport are paid', bn: 'মেস, ভাড়ার ভাগ আর যাতায়াতের টাকা দেওয়া হলো' }, amt: fixed }, ...newEvents()];
+      events = [{ kind: 'fixed', text: WORK ? { en: 'Rent, bazar, bills and transport are paid', bn: 'ভাড়া, বাজার, বিল আর যাতায়াতের টাকা দেওয়া হলো' } : { en: 'Mess, rent share and transport are paid', bn: 'মেস, ভাড়ার ভাগ আর যাতায়াতের টাকা দেওয়া হলো' }, amt: fixed }, ...newEvents()];
       playing = true; end = null;
       controls.draw(); summary.draw(); month.draw();
     }

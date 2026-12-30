@@ -4,18 +4,22 @@ import { h, icon, confetti, say, bubble } from './core/ui.js';
 import { makeCheck, renderCheck } from './core/checks.js';
 import { state } from './core/state.js';
 import { track } from './core/stats.js';
-import { ZONES, STOPS, LEVELS } from './data/zones.js';
+import { ZONES, STOPS, LEVELS, INFO, setRoad, zonesOnRoad } from './data/zones.js';
 import { SOURCES } from './data/sources.js';
 
 const app = document.getElementById('app');
 const ZONE = Object.fromEntries(ZONES.map((z) => [z.id, z]));
-const MAX = STOPS.length * 3;
+const max = () => STOPS.length * 3;
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isPhone = () => matchMedia('(max-width: 900px)').matches;
 
-// Numbering: ordinary stops get 1, 2, 3...; challenges get a shield, the finale a flag.
-let n = 0;
-STOPS.forEach((s) => { s.kind = s.kind || 'stop'; if (s.kind === 'stop') s.n = ++n; });
+// The road depends on who is playing: a student or someone with a job. setRoad() numbers the stops.
+setRoad(state.get().profile);
+function chooseRoad(p) {
+  state.setProfile(p); setRoad(p); selected = null;
+  track('road', { road: p });
+  location.hash = '#/'; route();
+}
 const indexOf = (id) => STOPS.findIndex((s) => s.id === id);
 
 const T = {
@@ -53,7 +57,7 @@ function topBar() {
       h('span', { class: 'hud-star' }, icon('star', 20)),
       h('span', { class: 'hud-txt' },
         h('span', { class: 'hud-row' }, h('b', null, L({ en: 'Level: {l}', bn: 'লেভেল: {l}' }, { l: lv.name })), h('span', null, L({ en: '{s} stars', bn: '{s}টি তারা' }, { s: total }))),
-        h('span', { class: 'hud-bar' }, h('i', { style: { width: Math.round(total / MAX * 100) + '%' } })),
+        h('span', { class: 'hud-bar' }, h('i', { style: { width: Math.round(total / max() * 100) + '%' } })),
         h('span', { class: 'hud-row' }, h('span', null, L({ en: '{d} of {all} done', bn: '{all}টির মধ্যে {d}টি শেষ' }, { d: done, all: STOPS.length })), nx ? h('span', null, L({ en: 'next level at {n}', bn: 'পরের লেভেল {n}-এ' }, { n: nx.at })) : null))),
     h('div', { class: 'top-actions' },
       h('div', { class: 'lang', role: 'group', 'aria-label': 'Language / ভাষা' },
@@ -177,7 +181,7 @@ function renderSide(side, s) {
 function zoneProgress() {
   const c = state.get().cleared;
   return h('div', { class: 'card extra' }, h('div', { class: 'kick' }, { en: 'Your road', bn: 'আপনার পথ' }),
-    ZONES.map((z) => {
+    zonesOnRoad().map((z) => {
       const ss = STOPS.filter((s) => s.zone === z.id); const got = ss.reduce((a, s) => a + state.stars(s.id), 0);
       return h('div', { class: 'bar z-' + z.color },
         h('div', { class: 'bar-top' }, h('span', null, z.name, c[z.id] ? ' ✓' : ''), h('span', { class: 'm' }, L({ en: '{a}/{b} stars', bn: '{a}/{b} তারা' }, { a: got, b: ss.length * 3 }))),
@@ -187,6 +191,7 @@ function zoneProgress() {
 
 function home() {
   document.title = t(T.title) + ' · ' + t({ en: 'a free halal money game', bn: 'হালাল অর্থের ফ্রি গেম' });
+  const chosen = !!state.get().profile;
   const box = h('div', { class: 'map-box' });
   const side = h('aside', { class: 'side', 'aria-label': t({ en: 'Selected stop', bn: 'বাছাই করা স্টপ' }) });
   const cur = STOPS[currentIndex()];
@@ -199,22 +204,47 @@ function home() {
       h('h1', { html: { en: 'Learn halal money <em>by playing</em>', bn: 'খেলতে খেলতে শিখুন <em>হালাল অর্থ</em>' } }),
       h('p', { class: 'lead' }, { en: 'A road for students and first jobbers: from knowing where your taka goes, to giving, halal deals, investing, building a business and financial freedom. No interest, no jargon.', bn: 'শিক্ষার্থী আর নতুন চাকরিজীবীদের জন্য একটি পথ: টাকা কোথায় যায় জানা থেকে শুরু করে দান, হালাল চুক্তি, বিনিয়োগ, ব্যবসা আর আর্থিক স্বাধীনতা পর্যন্ত। সুদ নেই, কঠিন শব্দ নেই।' }),
       h('div', { class: 'chips' },
-        h('span', { class: 'chip g' }, L({ en: '{n} stops · 5 zones', bn: '{n}টি স্টপ · ৫টি জোন' }, { n: STOPS.filter((s) => s.kind === 'stop').length + 1 })),
+        h('span', { class: 'chip g' }, L({ en: '{n} stops · {z} zones', bn: '{n}টি স্টপ · {z}টি জোন' }, { n: STOPS.filter((s) => s.kind !== 'boss').length, z: zonesOnRoad().length - 1 })),
         h('span', { class: 'chip' }, { en: 'Hadith and Quran from published translations', bn: 'প্রকাশিত অনুবাদ থেকে হাদিস ও কুরআন' }),
         h('span', { class: 'chip' }, { en: 'Progress saved on this device', bn: 'অগ্রগতি এই ডিভাইসেই থাকে' }))),
-    h('div', { class: 'game' }, box, side),
+    chosen ? roadLine() : null,
+    chosen ? h('div', { class: 'game' }, box, side) : chooser(),
     h('section', { class: 'how', 'aria-label': t({ en: 'How to play', bn: 'কীভাবে খেলবেন' }) },
       [[{ en: 'Walk the road', bn: 'পথ ধরে এগোন' }, { en: 'Tap a stop on the map. The glowing one is next.', bn: 'ম্যাপে একটা স্টপে চাপুন। জ্বলজ্বলে স্টপটাই পরেরটা।' }],
         [{ en: 'Play, then learn', bn: 'আগে খেলুন, তারপর শিখুন' }, { en: 'Every stop is a small game, then the proper name for what you just did.', bn: 'প্রতিটি স্টপ একটা ছোট গেম, তারপর যা করলেন তার আসল নাম।' }],
         [{ en: 'Earn stars', bn: 'তারা জিতুন' }, { en: 'One star for playing, one for each challenge you get right.', bn: 'খেললে একটি তারা, প্রতিটি ঠিক চ্যালেঞ্জে আরও একটি।' }],
         [{ en: 'Clear each zone', bn: 'জোন পার হন' }, { en: 'Five random challenges at the end of a zone. New ones every try.', bn: 'জোনের শেষে ৫টি এলোমেলো চ্যালেঞ্জ। প্রতিবার নতুন।' }]].map(([a, b]) => h('div', { class: 'tile stack' }, h('h3', null, a), h('p', { class: 'muted' }, b)))),
     footer(likeBtn)));
+  if (!chosen) { window.onresize = null; return; }
   const draw = () => { mapView(box, side); };
   requestAnimationFrame(draw);
   renderSide(side, STOPS[indexOf(selected)] || cur);
   if (isPhone() && sessionStorage.getItem('hfq:sheet') === 'closed') side.classList.add('closed');
   let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { if (document.body.contains(box)) { const at = state.get().at; mapView(box, side); state.setAt(at); } }, 150); };
   window.onresize = onResize;
+}
+
+const ROAD_NAMES = {
+  student: { en: 'Student road', bn: 'শিক্ষার্থীর পথ' },
+  worker: { en: 'Job holder road', bn: 'চাকরিজীবীর পথ' }
+};
+function chooser() {
+  const opt = (p, title, line, start) => h('button', { type: 'button', class: 'tile road-pick', onClick: () => chooseRoad(p) },
+    h('span', { class: 'road-ic' }, icon(p === 'student' ? 'book' : 'coin', 26)),
+    h('span', { class: 'stack', style: { gap: '4px' } }, h('b', null, title), h('span', { class: 'muted' }, line), h('span', { class: 'chip g', style: { alignSelf: 'flex-start' } }, start)));
+  return h('section', { class: 'panel chooser', 'aria-labelledby': 'who-h' },
+    h('div', { class: 'kick' }, '// ', { en: 'before you start', bn: 'শুরুর আগে' }),
+    h('h2', { id: 'who-h' }, { en: 'Which road is yours?', bn: 'আপনার পথ কোনটা?' }),
+    h('p', { class: 'muted' }, { en: 'Pick the one that fits your life today. You can switch any time, and your stars stay with you.', bn: 'আজকের জীবনের সাথে যেটা মেলে, সেটা বেছে নিন। যেকোনো সময় বদলাতে পারবেন, তারাগুলোও থেকে যাবে।' }),
+    h('div', { class: 'grid2' },
+      opt('student', { en: 'I am a student', bn: 'আমি শিক্ষার্থী' }, { en: 'Living on an allowance or tuition money. Learn to handle it well, then earn, give and grow.', bn: 'হাতখরচ বা টিউশনের টাকায় চলছেন। আগে সেটা ভালোভাবে সামলাতে শিখুন, তারপর আয়, দান আর সম্পদ বাড়ানো।' }, { en: 'Starts at Campus', bn: 'শুরু ক্যাম্পাস থেকে' }),
+      opt('worker', { en: 'I have a job', bn: 'আমি চাকরি করি' }, { en: 'Earning a salary, maybe supporting family. Make the paycheck work, then invest and build on the side.', bn: 'বেতন পাচ্ছেন, হয়তো পরিবারও চালাচ্ছেন। আগে বেতনকে কাজে লাগান, তারপর বিনিয়োগ আর পাশাপাশি কিছু গড়া।' }, { en: 'Starts at Your paycheck', bn: 'শুরু আপনার বেতন থেকে' })));
+}
+function roadLine() {
+  const p = state.profile(); const other = p === 'student' ? 'worker' : 'student';
+  return h('div', { class: 'row road-line' },
+    h('span', { class: 'chip g' }, icon(p === 'student' ? 'book' : 'coin', 13), ' ', ROAD_NAMES[p]),
+    h('button', { type: 'button', class: 'linkish', onClick: () => chooseRoad(other) }, L({ en: 'Switch to the {r}', bn: '{r}-এ যান' }, { r: { en: ROAD_NAMES[other].en.toLowerCase(), bn: ROAD_NAMES[other].bn } })));
 }
 
 function footer(extra) {
@@ -266,7 +296,7 @@ async function stopPage(id) {
   let played = false, right = 0, answered = 0;
   const playBox = h('div', { class: 'stack' });
   const finish = h('div');
-  const api = { done: () => { if (!played) { played = true; drawFinish(); } }, lang: getLang(), t };
+  const api = { done: () => { if (!played) { played = true; drawFinish(); } }, lang: getLang(), t, profile: state.profile() };
 
   const checks = R.shuffle(m.checks).slice(0, 2).map(makeCheck);
   const checkEls = checks.map((c) => renderCheck(c, (ok) => { answered++; if (ok) right++; drawFinish(); }));
@@ -300,7 +330,7 @@ async function stopPage(id) {
 
   app.querySelector('main').replaceChildren(
     stopHeader(s, state.stars(id)),
-    bubble(m.story),
+    bubble(typeof m.story === 'function' ? m.story(state.profile()) : m.story),
     h('section', { class: 'panel play' }, h('div', { class: 'kick' }, '// ', { en: 'play', bn: 'খেলুন' }), playBox),
     learn,
     h('section', { class: 'panel check-panel' }, h('div', { class: 'kick' }, '// ', { en: 'challenge: 2 drawn at random', bn: 'চ্যালেঞ্জ: এলোমেলোভাবে ২টি' }), ...checkEls),
@@ -369,7 +399,7 @@ async function bossPage(s) {
 async function sourcesPage() {
   document.title = t({ en: 'Sources', bn: 'সূত্র' }) + ' · ' + t(T.title);
   const used = {};
-  await Promise.all(STOPS.filter((s) => s.kind !== 'boss').map((s) => import(`./stops/${s.id}.js`).then((m) => (m.default.sources || []).forEach((id) => { (used[id] = used[id] || []).push(s); })).catch(() => {})));
+  await Promise.all(Object.values(INFO).filter((s) => s.kind !== 'boss').map((s) => import(`./stops/${s.id}.js`).then((m) => (m.default.sources || []).forEach((id) => { (used[id] = used[id] || []).push(s); })).catch(() => {})));
   const group = (kind) => Object.keys(SOURCES).filter((id) => SOURCES[id].kind === kind && used[id]).map((id) => h('div', { class: 'stack' }, sourceCard(id),
     h('p', { class: 'muted', style: { fontSize: '13px' } }, { en: 'Used in: ', bn: 'যেখানে আছে: ' }, used[id].map((s, k) => [k ? ', ' : '', h('a', { href: '#/s/' + s.id }, s.title)]))));
   app.replaceChildren(topBar(), h('main', { id: 'main', class: 'page' },

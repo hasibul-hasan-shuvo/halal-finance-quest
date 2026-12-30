@@ -2,6 +2,7 @@ import { h, area, pills, bar, stats, say, bubble } from '../core/ui.js';
 import { L, money, pct, R } from '../core/lib.js';
 
 const SAVE_PER_MONTH = 2000;
+const save = () => (WORK ? 5000 : SAVE_PER_MONTH);
 const SURPRISES = [
   { text: { en: 'Your phone screen cracked', bn: 'ফোনের স্ক্রিন ফেটে গেল' }, a: [2500, 4500] },
   { text: { en: 'Your mother needs tests and medicine', bn: 'মায়ের কিছু পরীক্ষা আর ওষুধ লাগবে' }, a: [4000, 8000] },
@@ -18,10 +19,22 @@ const TEMPT = [
   { text: { en: 'A new gaming console, "only today" price', bn: 'নতুন গেমিং কনসোল, "শুধু আজকের" দাম' }, a: [5000, 8000] }
 ];
 
+// For the job holder road: bigger costs, and the worst card is a gap in salary.
+const W_SURPRISES = [
+  { text: { en: 'Your phone screen cracked', bn: 'ফোনের স্ক্রিন ফেটে গেল' }, a: [3000, 6000] },
+  { text: { en: 'Your mother needs tests and medicine', bn: 'মায়ের কিছু পরীক্ষা আর ওষুধ লাগবে' }, a: [6000, 15000] },
+  { text: { en: 'Your laptop for work needs a repair', bn: 'কাজের ল্যাপটপ সারাতে হবে' }, a: [4000, 9000] },
+  { text: { en: 'The landlord wants a new advance for the flat', bn: 'বাড়িওয়ালা ফ্ল্যাটের জন্য নতুন অগ্রিম চাইছেন' }, a: [8000, 15000] },
+  { text: { en: 'A road accident: X-ray, dressing and a few days off', bn: 'সড়ক দুর্ঘটনা: এক্স-রে, ড্রেসিং আর কয়েক দিনের ছুটি' }, a: [4000, 8000] },
+  { text: { en: 'An urgent trip home for the family', bn: 'পরিবারের দরকারে হঠাৎ বাড়ি যেতে হবে' }, a: [2500, 5000] },
+  { text: { en: 'Your younger brother\'s admission fee is due', bn: 'ছোট ভাইয়ের ভর্তি ফি দিতে হবে' }, a: [5000, 10000] },
+  { tuition: true, text: { en: 'The company cuts jobs and yours is gone: 2 months to find a new one', bn: 'কোম্পানিতে ছাঁটাই, আপনার চাকরিও গেল: নতুন চাকরি পেতে ২ মাস' } }
+];
+let WORK = false;
 function newDeck(tuition) {
-  const s = R.shuffle(SURPRISES).slice(0, R.chance(0.5) ? 5 : 4).map((c) => ({ kind: 'hit', ...c, amt: c.tuition ? tuition * 2 : R.int(c.a[0], c.a[1], 500) }));
+  const s = R.shuffle(WORK ? W_SURPRISES : SURPRISES).slice(0, R.chance(0.5) ? 5 : 4).map((c) => ({ kind: 'hit', ...c, amt: c.tuition ? tuition * 2 : R.int(c.a[0], c.a[1], 500) }));
   const t = R.pick(TEMPT);
-  const deck = [...s, { kind: 'tempt', ...t, amt: R.int(t.a[0], t.a[1], 500) }];
+  const deck = [...s, { kind: 'tempt', ...t, amt: R.int(t.a[0], t.a[1], 500) * (WORK ? 2 : 1) }];
   if (deck.length < 6) deck.push({ kind: 'calm', text: { en: 'A quiet month. Nothing breaks.', bn: 'শান্ত একটা মাস। কিছুই নষ্ট হয়নি।' }, amt: 0 });
   return R.shuffle(deck);
 }
@@ -30,14 +43,18 @@ export default {
   id: 'emergency-fund',
   sources: ['emergency_year', 'tie_camel', 'heirs_rich'],
   scholar: false,
-  story: {
+  story: (profile) => profile === 'worker' ? {
+    en: 'A job feels safe until the day it isn\'t. A sick parent, a broken laptop or a sudden layoff does not send a warning. Pick the size of your cushion, then let life deal its cards.',
+    bn: 'চাকরিটা নিরাপদ মনে হয়, যতদিন না হঠাৎ কিছু ঘটে। অসুস্থ মা-বাবা, নষ্ট ল্যাপটপ বা হঠাৎ ছাঁটাই, কোনোটাই আগে খবর দেয় না। আপনার সঞ্চয়ের মাপ ঠিক করুন, তারপর জীবন তার কার্ড দিক।'
+  } : {
     en: 'Life does not send a warning before the phone breaks or a family member falls ill. Pick the size of your cushion, then let life deal its cards.',
     bn: 'ফোন নষ্ট হওয়ার বা পরিবারের কেউ অসুস্থ হওয়ার আগে জীবন কোনো খবর দেয় না। আপনার সঞ্চয়ের মাপ ঠিক করুন, তারপর জীবন তার কার্ড দিক।'
   },
   play(root, api) {
     let C, T, months, deck, at, cushion, start, borrowed, used, gave = false, keep = null;
+    WORK = api && api.profile === 'worker';
     const reset = () => {
-      C = R.int(7, 11) * 1000; T = R.int(4, 6) * 1000;
+      C = WORK ? R.int(18, 28) * 1000 : R.int(7, 11) * 1000; T = WORK ? C : R.int(4, 6) * 1000;
       months = null; deck = null; at = 0; borrowed = 0; used = [];
     };
     reset();
@@ -55,7 +72,7 @@ export default {
       return h('div', { class: 'stack' },
         stats([
           { label: { en: 'Your costs in a month', bn: 'আপনার মাসের খরচ' }, value: money(C), tone: 'sky' },
-          { label: { en: 'Your tuition income', bn: 'আপনার টিউশনের আয়' }, value: money(T), tone: 'violet' }
+          WORK ? { label: { en: 'Your salary covers this each month', bn: 'প্রতি মাসের বেতনে এটা চলে যায়' }, value: money(T), tone: 'violet' } : { label: { en: 'Your tuition income', bn: 'আপনার টিউশনের আয়' }, value: money(T), tone: 'violet' }
         ]),
         h('p', { class: 'step' }, { en: '1. How many months of costs will you keep aside?', bn: '১. কত মাসের খরচ আলাদা করে রাখবেন?' }),
         deck ? say(null, L({ en: 'Your cushion: {m} months, {s}.', bn: 'আপনার সঞ্চয়: {m} মাসের, {s}।' }, { m: months, s: money(start) }))
@@ -63,7 +80,7 @@ export default {
         size != null && !deck ? h('div', { class: 'stack' },
           say(null, months === 0
             ? { en: 'No cushion at all. Brave, or risky? Let us see.', bn: 'কোনো সঞ্চয়ই নেই। সাহস, নাকি ঝুঁকি? দেখা যাক।' }
-            : L({ en: 'That is {s}. Saving {p} a month, it takes about {n} months to build.', bn: 'মানে {s}। মাসে {p} জমালে এটা গড়তে প্রায় {n} মাস লাগবে।' }, { s: money(size), p: money(SAVE_PER_MONTH), n: Math.ceil(size / SAVE_PER_MONTH) })),
+            : L({ en: 'That is {s}. Saving {p} a month, it takes about {n} months to build.', bn: 'মানে {s}। মাসে {p} জমালে এটা গড়তে প্রায় {n} মাস লাগবে।' }, { s: money(size), p: money(save()), n: Math.ceil(size / save()) })),
           h('button', { type: 'button', class: 'btn primary', onClick: begin }, { en: '2. Let life deal the cards', bn: '২. জীবনকে কার্ড দিতে দিন' })) : null);
     });
 

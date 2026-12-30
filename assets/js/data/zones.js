@@ -1,15 +1,17 @@
 // The road: zones and stops in order. Each stop's game lives in assets/js/stops/<id>.js.
 export const ZONES = [
+  { id: 'paycheck', color: 'mint', name: { en: 'Your paycheck', bn: 'আপনার বেতন' }, tag: { en: 'Make your salary work', bn: 'বেতনকে কাজে লাগান' } },
   { id: 'campus', color: 'mint', name: { en: 'Campus', bn: 'ক্যাম্পাস' }, tag: { en: 'Know your money', bn: 'নিজের টাকাকে চিনুন' } },
   { id: 'skills', color: 'sky', name: { en: 'Skill street', bn: 'দক্ষতার গলি' }, tag: { en: 'Earn more, the halal way', bn: 'হালাল পথে বেশি আয়' } },
   { id: 'market', color: 'amber', name: { en: 'Halal market', bn: 'হালাল বাজার' }, tag: { en: 'The rules of halal money', bn: 'হালাল অর্থের নিয়ম' } },
   { id: 'hill', color: 'violet', name: { en: 'Investor hill', bn: 'বিনিয়োগের পাহাড়' }, tag: { en: 'Grow it', bn: 'সম্পদ বাড়ান' } },
   { id: 'city', color: 'coral', name: { en: 'Builder city', bn: 'উদ্যোক্তার শহর' }, tag: { en: 'Build a business', bn: 'ব্যবসা গড়ুন' } },
+  { id: 'career', color: 'coral', name: { en: 'Career and side business', bn: 'ক্যারিয়ার ও পাশের ব্যবসা' }, tag: { en: 'Grow your income, build something', bn: 'আয় বাড়ান, নিজের কিছু গড়ুন' } },
   { id: 'gate', color: 'gold', name: { en: 'Freedom gate', bn: 'স্বাধীনতার দরজা' }, tag: { en: 'The finish line', bn: 'শেষ গন্তব্য' } }
 ];
 
-// kind: stop | boss | final
-export const STOPS = [
+// kind: stop | boss | final. This list is the student road; setRoad() below rebuilds STOPS in place for each road.
+const BASE = [
   { id: 'where-money-goes', zone: 'campus', min: 4, title: { en: 'Where does my money go?', bn: 'আমার টাকা যায় কোথায়?' }, game: { en: 'Tap through a month of spending and see what a small daily habit really costs.', bn: 'এক মাসের খরচ ঘেঁটে দেখুন, ছোট একটা রোজকার অভ্যাসের আসল দাম কত।' } },
   { id: 'need-or-want', zone: 'campus', min: 3, title: { en: 'Need or want?', bn: 'দরকার, নাকি শখ?' }, game: { en: 'Sort everyday things into need or want before the timer runs out.', bn: 'সময় শেষ হওয়ার আগে রোজকার জিনিসগুলো দরকার আর শখে ভাগ করুন।' } },
   { id: 'budget', zone: 'campus', min: 5, title: { en: 'Build your budget', bn: 'নিজের বাজেট বানান' }, game: { en: 'Split a monthly allowance with sliders, then watch the month play out.', bn: 'স্লাইডার দিয়ে মাসের হাতখরচ ভাগ করুন, তারপর দেখুন মাসটা কেমন যায়।' } },
@@ -44,6 +46,48 @@ export const STOPS = [
 
   { id: 'freedom', zone: 'gate', kind: 'final', min: 5, title: { en: 'Your freedom number', bn: 'আপনার স্বাধীনতার সংখ্যা' }, game: { en: 'Find when halal income from what you own can cover your costs, and take your badge.', bn: 'কবে আপনার সম্পদের হালাল আয় দিয়ে খরচ চলবে, তা বের করুন, আর ব্যাজ নিন।' } }
 ];
+
+BASE.push(
+  { id: 'boss-paycheck', zone: 'paycheck', kind: 'boss', min: 5, title: { en: 'Paycheck challenge', bn: 'বেতনের চ্যালেঞ্জ' }, game: { en: 'Five random challenges from this zone. Get 4 right to clear it.', bn: 'এই জোনের ৫টি এলোমেলো চ্যালেঞ্জ। ৪টি ঠিক হলে জোন পার।' } },
+  { id: 'boss-career', zone: 'career', kind: 'boss', min: 5, title: { en: 'Career and business challenge', bn: 'ক্যারিয়ার ও ব্যবসার চ্যালেঞ্জ' }, game: { en: 'Five random challenges from this zone. Get 4 right to clear it.', bn: 'এই জোনের ৫টি এলোমেলো চ্যালেঞ্জ। ৪টি ঠিক হলে জোন পার।' } }
+);
+export const INFO = Object.fromEntries(BASE.map((s) => [s.id, s]));
+
+// Two roads. Students start on campus; people with a job start with their paycheck.
+export const ROADS = {
+  student: [
+    ['campus', ['where-money-goes', 'need-or-want', 'budget', 'emergency-fund', 'boss-campus']],
+    ['skills', ['skills', 'halal-income', 'personal-brand', 'first-salary', 'boss-skills']],
+    ['market', ['riba', 'qard-hasan', 'sadaqah', 'zakat', 'mudaraba', 'musharaka', 'murabaha-ijarah', 'boss-market']],
+    ['hill', ['before-invest', 'shares', 'screening', 'not-gambling', 'boss-hill']],
+    ['city', ['problem-hunt', 'test-idea', 'run-halal', 'boss-city']],
+    ['gate', ['freedom']]
+  ],
+  worker: [
+    ['paycheck', ['first-salary', 'where-money-goes', 'budget', 'emergency-fund', 'need-or-want', 'boss-paycheck']],
+    ['market', ['riba', 'qard-hasan', 'sadaqah', 'zakat', 'mudaraba', 'musharaka', 'murabaha-ijarah', 'boss-market']],
+    ['hill', ['before-invest', 'shares', 'screening', 'not-gambling', 'boss-hill']],
+    ['career', ['skills', 'halal-income', 'personal-brand', 'problem-hunt', 'test-idea', 'run-halal', 'boss-career']],
+    ['gate', ['freedom']]
+  ]
+};
+
+export const STOPS = [];
+export function setRoad(profile) {
+  const road = ROADS[profile] || ROADS.student;
+  STOPS.length = 0;
+  let n = 0;
+  for (const [zone, ids] of road) for (const id of ids) {
+    const s = { ...INFO[id], zone, kind: INFO[id].kind || 'stop' };
+    if (s.kind === 'stop') s.n = ++n;
+    STOPS.push(s);
+  }
+  return STOPS;
+}
+export const zonesOnRoad = () => ZONES.filter((z) => STOPS.some((s) => s.zone === z.id));
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem('hfq:v1') || '{}').profile; } catch (e) { saved = null; }
+setRoad(saved);
 
 export const LEVELS = [
   { at: 0, name: { en: 'Student', bn: 'শিক্ষার্থী' } },

@@ -1,6 +1,6 @@
 // Progress kept in this browser only (localStorage). No account, no server.
 const KEY = 'hfq:v1';
-const blank = () => ({ stars: {}, played: {}, cleared: {}, at: null, lang: null, liked: false });
+const blank = () => ({ stars: {}, played: {}, cleared: {}, at: null, lang: null, liked: false, profile: null });
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
@@ -13,6 +13,8 @@ export const state = {
   setAt(id) { S.at = id; save(); },
   setLang(l) { S.lang = l; save(); },
   setLiked(v) { S.liked = v; save(); },
+  profile: () => S.profile || 'student',
+  setProfile(p) { S.profile = p === 'worker' ? 'worker' : 'student'; S.at = null; save(); },
   total: () => Object.values(S.stars).reduce((a, b) => a + b, 0),
   reset() { S = blank(); save(); }
 };

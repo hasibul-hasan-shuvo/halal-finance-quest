@@ -34,6 +34,36 @@ const CARDS = {
     tip: { en: 'Health is a need. This is why a small cushion of savings helps.', bn: 'স্বাস্থ্য তো দরকারই। এ জন্যই হাতে অল্প একটু সঞ্চয় থাকা ভালো।' } }
 };
 
+// A month on a first salary, for the job holder road.
+const WORK_ALWAYS = ['rent', 'bazar', 'commute', 'lunch'];
+const WORK_CARDS = {
+  rent: { name: { en: 'Rent share for the flat', bn: 'ফ্ল্যাট ভাড়ার ভাগ' }, each: [7000, 10000, 500], n: 1,
+    tip: { en: 'A real need, and usually the biggest line. Sharing a flat keeps it in check.', bn: 'এটা আসল দরকার, আর সাধারণত সবচেয়ে বড় খরচ। ফ্ল্যাট ভাগ করে নিলে নিয়ন্ত্রণে থাকে।' } },
+  bazar: { name: { en: 'Groceries and bazar', bn: 'বাজার-সদাই' }, each: [4000, 6000, 250], n: 1,
+    tip: { en: 'A need. A weekly list and one big trip usually beat many small ones.', bn: 'এটা দরকার। সাপ্তাহিক তালিকা করে একবারে বাজার করলে সাধারণত অনেকবার যাওয়ার চেয়ে কম খরচ হয়।' } },
+  commute: { name: { en: 'Bus and CNG to the office', bn: 'অফিসে যাওয়ার বাস আর সিএনজি' }, each: [80, 150, 10], n: 22,
+    tip: { en: 'Needed for work. Taking the bus on a few more days cuts this a lot.', bn: 'কাজের জন্য লাগে। আরও কয়েকটা দিন বাসে গেলে এখানে অনেকটা বাঁচে।' } },
+  lunch: { name: { en: 'Lunch near the office', bn: 'অফিসের কাছে দুপুরের খাবার' }, each: [150, 220, 10], n: 22,
+    tip: { en: 'Lunch from home on some days keeps the same meal for half the price.', bn: 'কিছু দিন বাসা থেকে খাবার আনলে একই খাবার অর্ধেক দামে হয়।' } },
+  tea: CARDS.tea,
+  coffee: { name: { en: 'Café coffee after work', bn: 'অফিস শেষে ক্যাফের কফি' }, each: [180, 280, 20], n: 8,
+    tip: { en: 'A treat that slowly became a habit. Choose it, don\'t drift into it.', bn: 'একটা ট্রিট, যা ধীরে ধীরে অভ্যাস হয়ে গেছে। জেনে-বুঝে বেছে নিন, অভ্যাসে ভেসে যাবেন না।' } },
+  delivery: CARDS.delivery,
+  stream: CARDS.stream,
+  online: { name: { en: 'An online sale: shoes and a shirt', bn: 'অনলাইন সেল: জুতা আর শার্ট' }, each: [2000, 3500, 100], n: 1,
+    tip: { en: 'Ask yourself: did I plan this, or did the sale plan it for me?', bn: 'নিজেকে জিজ্ঞেস করুন: এটা কি আমি ঠিক করেছিলাম, নাকি সেলটাই আমাকে দিয়ে কেনাল?' } },
+  wedding: { name: { en: 'A colleague\'s wedding gift', bn: 'সহকর্মীর বিয়ের উপহার' }, each: [1000, 2000, 100], n: 1,
+    tip: { en: 'Gifts are good. Keep a small line for them, so they don\'t catch you by surprise.', bn: 'উপহার দেওয়া ভালো। এর জন্য ছোট একটা ভাগ রাখুন, যাতে হঠাৎ চাপ না পড়ে।' } },
+  ride: { name: { en: 'Ride-share when running late', bn: 'দেরি হলে রাইড শেয়ার' }, each: [200, 350, 10], n: 5,
+    tip: { en: 'Leaving ten minutes earlier is the cheapest fix.', bn: 'দশ মিনিট আগে বের হওয়াই সবচেয়ে সস্তা সমাধান।' } },
+  eatout: { name: { en: 'Dinner out with friends', bn: 'বন্ধুদের সাথে বাইরে রাতের খাবার' }, each: [500, 900, 50], n: 3,
+    tip: { en: 'Time with friends matters. A cheaper place, or fewer times, keeps both the fun and the money.', bn: 'বন্ধুদের সময় দেওয়া জরুরি। একটু সস্তা জায়গা, বা কয়েক বার কম, তাহলে আনন্দও থাকে, টাকাও।' } },
+  gym: { name: { en: 'Gym you went to twice', bn: 'জিম, গেছেন মাত্র দুবার' }, each: [1500, 2500, 100], n: 1,
+    tip: { en: 'Health is worth paying for, if you use it. A walk costs nothing.', bn: 'স্বাস্থ্যের জন্য খরচ ঠিকই আছে, যদি ব্যবহার করেন। হাঁটার খরচ শূন্য।' } },
+  medicine: CARDS.medicine
+};
+const isWorker = (api) => api && api.profile === 'worker';
+
 const HABITS = [
   { value: 30, label: { en: 'Cold drink ৳30', bn: 'কোল্ড ড্রিংক ৳৩০' } },
   { value: 60, label: { en: 'Tea and singara ৳60', bn: 'চা-শিঙাড়া ৳৬০' } },
@@ -42,10 +72,11 @@ const HABITS = [
 ];
 const RATE = 200; // tutoring, taka per hour
 
-function newMonth() {
-  const extra = R.shuffle(Object.keys(CARDS).filter((k) => !ALWAYS.includes(k))).slice(0, 6);
-  return R.shuffle([...ALWAYS, ...extra]).map((k) => {
-    const c = CARDS[k]; const each = R.int(c.each[0], c.each[1], c.each[2]);
+function newMonth(work) {
+  const set = work ? WORK_CARDS : CARDS, always = work ? WORK_ALWAYS : ALWAYS;
+  const extra = R.shuffle(Object.keys(set).filter((k) => !always.includes(k))).slice(0, 6);
+  return R.shuffle([...always, ...extra]).map((k) => {
+    const c = set[k]; const each = R.int(c.each[0], c.each[1], c.each[2]);
     return { k, ...c, each, total: each * c.n, mark: null };
   });
 }
@@ -54,13 +85,19 @@ export default {
   id: 'where-money-goes',
   sources: ['quran_7_31', 'contentment'],
   scholar: false,
-  story: {
+  story: (profile) => profile === 'worker' ? {
+    en: 'Salary came on the 1st. It is the 22nd and the account is almost empty again. Nothing big was bought. So where did it all go? Let us walk back through the month.',
+    bn: '১ তারিখে বেতন এসেছিল। আজ ২২ তারিখ, অ্যাকাউন্ট আবার প্রায় খালি। বড় কিছু তো কেনা হয়নি। তাহলে টাকা গেল কোথায়? চলুন, মাসটা আবার একটু ঘুরে দেখি।'
+  } : {
     en: 'It is the 22nd of the month and your wallet is almost empty again. You did not buy anything big. So where did it all go? Let us walk back through the month.',
     bn: 'মাসের ২২ তারিখ, আর মানিব্যাগ আবার প্রায় খালি। বড় কিছু তো কেনেননি। তাহলে টাকা গেল কোথায়? চলুন, মাসটা আবার একটু ঘুরে দেখি।'
   },
   play(root, api) {
-    let allowance = R.int(8000, 12000, 500);
-    let cards = newMonth(), i = 0;
+    const work = isWorker(api);
+    const income = () => work ? R.int(25, 45) * 1000 : R.int(8000, 12000, 500);
+    const rate = () => work ? Math.round(allowance / 176 / 10) * 10 : RATE;
+    let allowance = income();
+    let cards = newMonth(work), i = 0;
     let habit = null, days = 7, finished = false, gave = false;
     const check = () => { if (!gave && finished && habit != null) { gave = true; api.done(); } };
 
@@ -70,7 +107,7 @@ export default {
     const meters = area(() => {
       const s = spent(), lk = leaks();
       return h('div', { class: 'stack' },
-        bar({ label: L({ en: 'Spent of your {a} allowance', bn: '{a} হাতখরচ থেকে খরচ হলো' }, { a: money(allowance) }), value: money(s), frac: s / allowance, tone: s > allowance ? 'coral' : 'sky' }),
+        bar({ label: L(work ? { en: 'Spent of your {a} salary', bn: '{a} বেতন থেকে খরচ হলো' } : { en: 'Spent of your {a} allowance', bn: '{a} হাতখরচ থেকে খরচ হলো' }, { a: money(allowance) }), value: money(s), frac: s / allowance, tone: s > allowance ? 'coral' : 'sky' }),
         bar({ label: { en: 'Leak meter: what you could cut', bn: 'লিক মিটার: যা কমানো যেত' }, value: money(lk), frac: lk / allowance, tone: 'amber' })
       );
     });
@@ -110,7 +147,7 @@ export default {
           : L({ en: 'You spent {l} more than you had. That gap usually becomes a loan from a friend.', bn: 'যা ছিল তার চেয়ে {l} বেশি খরচ হয়েছে। এই ঘাটতি সাধারণত বন্ধুর কাছ থেকে ধার হয়ে দাঁড়ায়।' }, { l: money(-left) })),
         small.length ? say(null, L({ en: 'Things under ৳100 each time added up to {s} this month. Small, repeated spends are the quiet leaks.', bn: 'প্রতিবার ৳১০০-এর কম দামের জিনিসগুলো মিলে এ মাসে হলো {s}। ছোট ছোট বারবারের খরচই চুপচাপ টাকা বের করে নেয়।' }, { s: money(smallSum) })) : null,
         lk ? say(null, L({ en: 'If you cut those leaks every month, that is {y} in a year.', bn: 'প্রতি মাসে এই লিকগুলো বন্ধ করলে বছরে বাঁচবে {y}।' }, { y: money(lk * 12) })) : null,
-        h('button', { type: 'button', class: 'btn', onClick: () => { allowance = R.int(8000, 12000, 500); cards = newMonth(); i = 0; deck.draw(); meters.draw(); } }, { en: 'Try another month', bn: 'আরেকটা মাস দেখুন' })
+        h('button', { type: 'button', class: 'btn', onClick: () => { allowance = income(); cards = newMonth(work); i = 0; deck.draw(); meters.draw(); } }, { en: 'Try another month', bn: 'আরেকটা মাস দেখুন' })
       );
     });
 
@@ -125,14 +162,14 @@ export default {
       const out = area(() => {
         if (habit == null) return say(null, { en: 'Pick a habit above.', bn: 'ওপর থেকে একটা অভ্যাস বেছে নিন।' });
         const week = habit * days, year = week * 52, month = Math.round(year / 12 / 10) * 10, five = year * 5;
-        const hours = Math.round(year / RATE);
+        const hours = Math.round(year / rate());
         return h('div', { class: 'stack' },
           stats([
             { label: { en: 'A month', bn: 'এক মাসে' }, value: money(month), tone: 'sky' },
             { label: { en: 'A year', bn: 'এক বছরে' }, value: money(year), tone: 'amber' },
             { label: { en: 'In 5 years', bn: '৫ বছরে' }, value: money(five), tone: 'coral' }
           ]),
-          bar({ label: L({ en: 'Hours of tutoring at ৳{r} an hour, each year', bn: 'ঘণ্টায় ৳{r} টিউশনে, বছরে যত ঘণ্টা' }, { r: RATE }), value: L({ en: '{h} hours', bn: '{h} ঘণ্টা' }, { h: hours }), frac: hours / 300, tone: 'violet' }),
+          bar({ label: L(work ? { en: 'Hours of your work at about ৳{r} an hour, each year', bn: 'ঘণ্টায় প্রায় ৳{r} হিসেবে, বছরে আপনার যত ঘণ্টা কাজ' } : { en: 'Hours of tutoring at ৳{r} an hour, each year', bn: 'ঘণ্টায় ৳{r} টিউশনে, বছরে যত ঘণ্টা' }, { r: rate() }), value: L({ en: '{h} hours', bn: '{h} ঘণ্টা' }, { h: hours }), frac: hours / 300, tone: 'violet' }),
           say(null, L({ en: 'That habit costs you about {h} hours of work a year. Is it worth that much to you? Sometimes yes, and that is fine. The point is to choose it, not to drift into it.', bn: 'এই অভ্যাসের জন্য বছরে প্রায় {h} ঘণ্টা খাটতে হয়। আপনার কাছে কি এতটা মূল্য রাখে? কখনো রাখে, তাতে দোষ নেই। আসল কথা হলো, জেনে-বুঝে বেছে নেওয়া, অভ্যাসে ভেসে যাওয়া নয়।' }, { h: hours })),
           days > 2 ? say(true, L({ en: 'Cut it to 2 days a week and you keep {s} a year.', bn: 'সপ্তাহে ২ দিনে নামালে বছরে বাঁচবে {s}।' }, { s: money(habit * (days - 2) * 52) })) : null
         );
